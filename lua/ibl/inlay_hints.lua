@@ -1,11 +1,19 @@
-local namespace = "vim_lsp_inlayhint"
-if vim.fn.has "nvim-0.11" == 1 then
-    namespace = "nvim.lsp.inlayhint"
-end
-
-local inlayhint_namespace = vim.api.nvim_create_namespace(namespace)
-
 local M = {}
+
+--- Returns the namespaces Neovim draws inlay hints in
+---
+--- Neovim 0.12 uses one namespace for all LSP clients, newer versions use one namespace per client.
+--- The per client namespaces are created when a client attaches, so this has to be checked every time.
+---@return integer[]
+M.get_namespaces = function()
+    local namespaces = {}
+    for name, id in pairs(vim.api.nvim_get_namespaces()) do
+        if name == "nvim.lsp.inlayhint" or vim.startswith(name, "nvim.lsp.inlay_hint:") then
+            table.insert(namespaces, id)
+        end
+    end
+    return namespaces
+end
 
 ---@type function?
 local handler = nil
@@ -27,26 +35,28 @@ local set_extmark = function(bufnr, row, col, hl, hl_empty)
     if not vim.api.nvim_buf_is_loaded(bufnr) then
         return
     end
-    local inlayhint_extmarks = vim.api.nvim_buf_get_extmarks(
-        bufnr,
-        inlayhint_namespace,
-        { row, col },
-        { row, -1 },
-        { details = true, hl_name = false, type = "virt_text" }
-    )
+    for _, inlayhint_namespace in ipairs(M.get_namespaces()) do
+        local inlayhint_extmarks = vim.api.nvim_buf_get_extmarks(
+            bufnr,
+            inlayhint_namespace,
+            { row, col },
+            { row, -1 },
+            { details = true, hl_name = false, type = "virt_text" }
+        )
 
-    vim.api.nvim_buf_clear_namespace(bufnr, inlayhint_namespace, row, row + 1)
-    for _, inlay in ipairs(inlayhint_extmarks or {}) do
-        local _, inlay_row, inlay_col, inlay_opt = unpack(inlay)
-        for _, virt_text in ipairs(inlay_opt.virt_text) do
-            if vim.trim(virt_text[1]) == "" then
-                virt_text[2] = hl_empty
-            else
-                virt_text[2] = hl
+        vim.api.nvim_buf_clear_namespace(bufnr, inlayhint_namespace, row, row + 1)
+        for _, inlay in ipairs(inlayhint_extmarks or {}) do
+            local _, inlay_row, inlay_col, inlay_opt = unpack(inlay)
+            for _, virt_text in ipairs(inlay_opt.virt_text) do
+                if vim.trim(virt_text[1]) == "" then
+                    virt_text[2] = hl_empty
+                else
+                    virt_text[2] = hl
+                end
             end
+            inlay_opt.ns_id = nil
+            pcall(vim.api.nvim_buf_set_extmark, bufnr, inlayhint_namespace, inlay_row, inlay_col, inlay_opt)
         end
-        inlay_opt.ns_id = nil
-        pcall(vim.api.nvim_buf_set_extmark, bufnr, inlayhint_namespace, inlay_row, inlay_col, inlay_opt)
     end
 end
 
