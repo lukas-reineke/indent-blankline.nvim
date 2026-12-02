@@ -52,6 +52,21 @@ M.get = function(bufnr, config)
     end
 
     local range = M.get_cursor_range(win)
+
+    -- Parsing that takes longer than a few milliseconds continues in the background. In that case
+    -- the current (possibly outdated) tree is used, and indent-blankline refreshes when parsing is done.
+    local parsing = true
+    lang_tree:parse(range, function(err)
+        if not parsing and not err then
+            vim.schedule(function()
+                if vim.api.nvim_buf_is_valid(bufnr) then
+                    require("ibl").debounced_refresh(bufnr)
+                end
+            end)
+        end
+    end)
+    parsing = false
+
     lang_tree = M.language_for_range(lang_tree, range, config)
     if not lang_tree then
         return nil
