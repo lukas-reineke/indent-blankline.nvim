@@ -479,17 +479,29 @@ M.tbl_get_index = function(list, i)
     return list[((i - 1) % #list) + 1]
 end
 
----@param whitespace_tbl ibl.indent.whitespace[]
+--- Removes the first `left_offset` display cells from virtual text
+---
+--- Overlay virtual text anchored left of the window's leftcol is drawn from the first screen
+--- column with its full text, so the part that is scrolled out of view has to be cut off.
+--- A chunk that is only partially scrolled out of view is replaced with spaces.
+---@param virt_text ibl.virtual_text
 ---@param left_offset number
----@return ibl.indent.whitespace[]
-M.fix_horizontal_scroll = function(whitespace_tbl, left_offset)
+---@return ibl.virtual_text
+M.fix_horizontal_scroll = function(virt_text, left_offset)
     if left_offset <= 0 then
-        return whitespace_tbl
+        return virt_text
     end
 
     local result = {}
-    for i = left_offset + 1, #whitespace_tbl do
-        result[#result + 1] = whitespace_tbl[i]
+    local cells = 0
+    for _, chunk in ipairs(virt_text) do
+        local width = vim.fn.strwidth(chunk[1])
+        if cells >= left_offset then
+            result[#result + 1] = chunk
+        elseif cells + width > left_offset then
+            result[#result + 1] = { string.rep(" ", cells + width - left_offset), chunk[2] }
+        end
+        cells = cells + width
     end
     return result
 end

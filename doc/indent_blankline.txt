@@ -710,6 +710,8 @@ hooks.cb.whitespace({tick}, {bufnr}, {row}, {whitespace})
 
  Whitespace is a table of `ibl.indent.whitespace` enum values, where each
  value represents a display cell.
+ The first value is always the first display cell of the line, even when the
+ window is scrolled horizontally.
 
  Parameters: ~
    • {tick}        (number) auto-incrementing id of the current refresh
@@ -729,6 +731,10 @@ hooks.cb.virtual_text({tick}, {bufnr}, {row}, {virtual_text})
  The return value overwrites the virtual text for that line.
 
  See |nvim_buf_set_extmark()| for more information about virtual text.
+
+ The virtual text always starts at the first display cell of the line, even
+ when the window is scrolled horizontally. The part that is scrolled out of
+ view is removed after this hook.
 
  Parameters: ~
    • {tick}          (number) auto-incrementing id of the current refresh
