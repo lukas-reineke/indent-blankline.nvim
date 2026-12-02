@@ -83,31 +83,42 @@ describe("get_listchars", function()
 end)
 
 describe("fix_horizontal_scroll", function()
-    local indent = require "ibl.indent"
-    local INDENT = indent.whitespace.INDENT
-    local SPACE = indent.whitespace.SPACE
+    local virt_text = function()
+        return { { "a", "A" }, { " ", "B" }, { "c", { "C", "D" } }, { " ", "E" } }
+    end
 
-    it("returns the whitespace table unchanged without horizontal scroll", function()
+    it("returns the virtual text unchanged without horizontal scroll", function()
+        assert.are.same(virt_text(), utils.fix_horizontal_scroll(virt_text(), 0))
+    end)
+
+    it("removes as many cells from the start as the window is scrolled", function()
+        assert.are.same({ { "c", { "C", "D" } }, { " ", "E" } }, utils.fix_horizontal_scroll(virt_text(), 2))
+    end)
+
+    it("returns empty virtual text when scrolled past it", function()
+        assert.are.same({}, utils.fix_horizontal_scroll(virt_text(), 5))
+    end)
+
+    it("counts display cells, not chunks", function()
         assert.are.same(
-            { INDENT, SPACE, INDENT, SPACE },
-            utils.fix_horizontal_scroll({ INDENT, SPACE, INDENT, SPACE }, 0)
+            { { "c", "C" } },
+            utils.fix_horizontal_scroll({ { "ab", "A" }, { "│", "B" }, { "c", "C" } }, 3)
         )
     end)
 
-    it("removes as many entries from the start as the window is scrolled", function()
-        assert.are.same({ INDENT, SPACE }, utils.fix_horizontal_scroll({ INDENT, SPACE, INDENT, SPACE }, 2))
+    it("replaces a partially scrolled chunk with spaces", function()
+        assert.are.same(
+            { { "  ", "A" }, { "c", "C" } },
+            utils.fix_horizontal_scroll({ { "abcd", "A" }, { "c", "C" } }, 2)
+        )
     end)
 
-    it("returns an empty whitespace table when scrolled past the indentation", function()
-        assert.are.same({}, utils.fix_horizontal_scroll({ INDENT, SPACE }, 5))
-    end)
+    it("does not modify the passed virtual text", function()
+        local input = virt_text()
 
-    it("does not modify the passed whitespace table", function()
-        local whitespace_tbl = { INDENT, SPACE, INDENT, SPACE }
+        utils.fix_horizontal_scroll(input, 2)
 
-        utils.fix_horizontal_scroll(whitespace_tbl, 2)
-
-        assert.are.same({ INDENT, SPACE, INDENT, SPACE }, whitespace_tbl)
+        assert.are.same(virt_text(), input)
     end)
 end)
 
