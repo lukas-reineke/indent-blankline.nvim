@@ -25,6 +25,22 @@ local not_set = function(hl)
     return not hl or utils.tbl_count(hl) == 0
 end
 
+--- Returns the attributes of a highlight group to copy into an indent-blankline highlight group
+---
+---@param name string
+---@return vim.api.keyset.highlight
+local get_for_copy = function(name)
+    if not_set(get(name)) then
+        error(string.format("No highlight group '%s' found", name))
+    end
+    local hl = vim.api.nvim_get_hl(0, { name = name, link = false }) --[[@as vim.api.keyset.highlight]]
+    hl.nocombine = true
+    if hl.cterm then
+        hl.cterm.nocombine = true
+    end
+    return hl
+end
+
 local setup_builtin_hl_groups = function()
     local whitespace_hl = get "Whitespace"
     local line_nr_hl = get "LineNr"
@@ -60,13 +76,8 @@ M.setup = function()
     end
     M.indent = {}
     for i, name in ipairs(indent_highlights) do
-        local hl = get(name)
-        if not_set(hl) then
-            error(string.format("No highlight group '%s' found", name))
-        end
-        hl.nocombine = true
         M.indent[i] = { char = string.format("@ibl.indent.char.%d", i) }
-        vim.api.nvim_set_hl(0, M.indent[i].char, hl)
+        vim.api.nvim_set_hl(0, M.indent[i].char, get_for_copy(name))
     end
 
     local whitespace_highlights = config.whitespace.highlight
@@ -75,13 +86,8 @@ M.setup = function()
     end
     M.whitespace = {}
     for i, name in ipairs(whitespace_highlights) do
-        local hl = get(name)
-        if not_set(hl) then
-            error(string.format("No highlight group '%s' found", name))
-        end
-        hl.nocombine = true
         M.whitespace[i] = { char = string.format("@ibl.whitespace.char.%d", i) }
-        vim.api.nvim_set_hl(0, M.whitespace[i].char, hl)
+        vim.api.nvim_set_hl(0, M.whitespace[i].char, get_for_copy(name))
     end
 
     local scope_highlights = config.scope.highlight
@@ -90,11 +96,7 @@ M.setup = function()
     end
     M.scope = {}
     for i, scope_name in ipairs(scope_highlights) do
-        local char_hl = get(scope_name)
-        if not_set(char_hl) then
-            error(string.format("No highlight group '%s' found", scope_name))
-        end
-        char_hl.nocombine = true
+        local char_hl = get_for_copy(scope_name)
         M.scope[i] = {
             char = string.format("@ibl.scope.char.%d", i),
             underline = string.format("@ibl.scope.underline.%d", i),
