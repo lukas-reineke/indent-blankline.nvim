@@ -1,4 +1,5 @@
 local utils = require "ibl.utils"
+local hooks = require "ibl.hooks"
 local scope_lang = require "ibl.scope_languages"
 local M = {}
 
@@ -87,13 +88,27 @@ M.get = function(bufnr, config)
     local include_node_types =
         utils.tbl_join(config.scope.include.node_type["*"] or {}, config.scope.include.node_type[lang] or {})
 
+    local skip_scope_hooks = hooks.get(bufnr, hooks.type.SKIP_SCOPE) --[=[@as ibl.hooks.cb.skip_scope[]]=]
+    ---@param scope TSNode
+    ---@return boolean
+    local is_skipped = function(scope)
+        for _, fn in pairs(skip_scope_hooks) do
+            if fn(bufnr, scope) then
+                return true
+            end
+        end
+        return false
+    end
+
     while node and node:byte_length() > 0 do
         local type = node:type()
 
         if
-            ((scope_lang[lang] and scope_lang[lang][type]) and not utils.tbl_contains(excluded_node_types, type))
-            or utils.tbl_contains(include_node_types, type)
-            or utils.tbl_contains(include_node_types, "*")
+            (
+                ((scope_lang[lang] and scope_lang[lang][type]) and not utils.tbl_contains(excluded_node_types, type))
+                or utils.tbl_contains(include_node_types, type)
+                or utils.tbl_contains(include_node_types, "*")
+            ) and not is_skipped(node)
         then
             return node
         else

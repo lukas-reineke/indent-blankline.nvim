@@ -7,6 +7,7 @@ local M = {}
 M.type = {
     ACTIVE = "ACTIVE",
     SCOPE_ACTIVE = "SCOPE_ACTIVE",
+    SKIP_SCOPE = "SKIP_SCOPE",
     SKIP_LINE = "SKIP_LINE",
     WHITESPACE = "WHITESPACE",
     VIRTUAL_TEXT = "VIRTUAL_TEXT",
@@ -24,6 +25,7 @@ local default_opts = {
 local hooks = {
     [M.type.ACTIVE] = {},
     [M.type.SCOPE_ACTIVE] = {},
+    [M.type.SKIP_SCOPE] = {},
     [M.type.SKIP_LINE] = {},
     [M.type.WHITESPACE] = {},
     [M.type.VIRTUAL_TEXT] = {},
@@ -36,6 +38,7 @@ local count = 0
 
 ---@alias ibl.hooks.cb.active fun(bufnr: number): boolean
 ---@alias ibl.hooks.cb.scope_active fun(bufnr: number): boolean
+---@alias ibl.hooks.cb.skip_scope fun(bufnr: number, scope: TSNode): boolean
 ---@alias ibl.hooks.cb.skip_line fun(tick: number, bufnr: number, row: number, line: string): boolean
 ---@alias ibl.hooks.cb.whitespace fun(tick: number, bufnr: number, row: number, whitespace: ibl.indent.whitespace[]): ibl.indent.whitespace[]
 ---@alias ibl.hooks.cb.virtual_text fun(tick: number, bufnr: number, row: number, virt_text: ibl.virtual_text): ibl.virtual_text
@@ -51,6 +54,7 @@ local count = 0
 ---@param opts ibl.hooks.options?
 ---@overload fun(type: 'ACTIVE', cb: ibl.hooks.cb.active, opts: ibl.hooks.options?): string
 ---@overload fun(type: 'SCOPE_ACTIVE', cb: ibl.hooks.cb.scope_active, opts: ibl.hooks.options?): string
+---@overload fun(type: 'SKIP_SCOPE', cb: ibl.hooks.cb.skip_scope, opts: ibl.hooks.options?): string
 ---@overload fun(type: 'SKIP_LINE', cb: ibl.hooks.cb.skip_line, opts: ibl.hooks.options?): string
 ---@overload fun(type: 'WHITESPACE', cb: ibl.hooks.cb.whitespace, opts: ibl.hooks.options?): string
 ---@overload fun(type: 'VIRTUAL_TEXT', cb: ibl.hooks.cb.virtual_text, opts: ibl.hooks.options?): string
@@ -85,6 +89,7 @@ M.register = function(type, cb, opts)
             hooks.buffer_scoped[bufnr] = {
                 [M.type.ACTIVE] = {},
                 [M.type.SCOPE_ACTIVE] = {},
+                [M.type.SKIP_SCOPE] = {},
                 [M.type.SKIP_LINE] = {},
                 [M.type.WHITESPACE] = {},
                 [M.type.VIRTUAL_TEXT] = {},
@@ -119,6 +124,7 @@ M.clear_all = function()
     hooks = {
         [M.type.ACTIVE] = {},
         [M.type.SCOPE_ACTIVE] = {},
+        [M.type.SKIP_SCOPE] = {},
         [M.type.SKIP_LINE] = {},
         [M.type.WHITESPACE] = {},
         [M.type.VIRTUAL_TEXT] = {},
@@ -135,6 +141,7 @@ end
 ---@param type ibl.hooks.type
 ---@overload fun(bufnr: number, type: 'ACTIVE'): ibl.hooks.cb.active[]
 ---@overload fun(bufnr: number, type: 'SCOPE_ACTIVE'): ibl.hooks.cb.scope_active[]
+---@overload fun(bufnr: number, type: 'SKIP_SCOPE'): ibl.hooks.cb.skip_scope[]
 ---@overload fun(bufnr: number, type: 'SKIP_LINE'): ibl.hooks.cb.skip_line[]
 ---@overload fun(bufnr: number, type: 'WHITESPACE'): ibl.hooks.cb.whitespace[]
 ---@overload fun(bufnr: number, type: 'VIRTUAL_TEXT'): ibl.hooks.cb.virtual_text[]
@@ -185,6 +192,18 @@ M.builtin = {
             "^#%s*error",
         } do
             if line:match(pattern) then
+                return true
+            end
+        end
+        return false
+    end,
+
+    ---@type ibl.hooks.cb.skip_scope
+    skip_first_level_scope = function(bufnr, scope)
+        -- the scope is drawn at the smaller indentation of its first and last line
+        for _, row in ipairs { (scope:start()), (scope:end_()) } do
+            local line = vim.api.nvim_buf_get_lines(bufnr, row, row + 1, false)[1]
+            if utils.get_whitespace(line) == "" then
                 return true
             end
         end
