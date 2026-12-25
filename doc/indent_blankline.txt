@@ -642,6 +642,7 @@ hooks.type                                                    *ibl.hooks.type*
  Variants: ~
    • {ACTIVE}
    • {SCOPE_ACTIVE}
+   • {SKIP_SCOPE}
    • {SKIP_LINE}
    • {WHITESPACE}
    • {VIRTUAL_TEXT}
@@ -679,6 +680,23 @@ hooks.cb.scope_active({bufnr})                    *ibl.hooks.cb.scope_active()*
 
  Parameters: ~
    • {bufnr}  (number) Buffer number
+
+ Return: ~
+   (boolean)
+
+
+hooks.cb.skip_scope({bufnr}, {scope})               *ibl.hooks.cb.skip_scope()*
+
+ Callback function for the |ibl.hooks.type|.SKIP_SCOPE hook.
+
+ Gets called for every scope around the cursor, from the inside out, until one
+ is not skipped.
+ If the callback returns true, the scope will get skipped, and the next bigger
+ one is used instead.
+
+ Parameters: ~
+   • {bufnr}  (number) Buffer number
+   • {scope}  (|TSNode|) Node of the scope
 
  Return: ~
    (boolean)
@@ -807,6 +825,21 @@ hooks.builtin.skip_preproc_lines        *ibl.hooks.builtin.skip_preproc_lines*
      hooks.type.SKIP_LINE,
      hooks.builtin.skip_preproc_lines,
      { bufnr = 0 }
+   )
+<
+                                    *ibl.hooks.builtin.skip_first_level_scope*
+hooks.builtin.skip_first_level_scope
+
+ Skips scopes that would be shown at the first indentation level.
+ Use it together with |ibl.hooks.builtin.hide_first_space_indent_level| or
+ |ibl.hooks.builtin.hide_first_tab_indent_level| to show nothing at that level.
+
+ Example: ~
+   >lua
+   local hooks = require "ibl.hooks"
+   hooks.register(
+     hooks.type.SKIP_SCOPE,
+     hooks.builtin.skip_first_level_scope
    )
 <
                                   *hooks.builtin.scope_highlight_from_extmark*
