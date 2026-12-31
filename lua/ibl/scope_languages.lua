@@ -186,7 +186,7 @@ local M = {
         section = true,
     },
     gleam = {
-        function_body = true,
+        block = true,
         case_clause = true,
     },
     glimmer = {
