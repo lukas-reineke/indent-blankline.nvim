@@ -111,7 +111,7 @@ local M = {
     },
     ecma = {
         statement_block = true,
-        ["function"] = true,
+        function_expression = true,
         arrow_function = true,
         function_declaration = true,
         method_definition = true,
